@@ -1,0 +1,65 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>IRA Elite Services | Login Test</title>
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 520px;
+      margin: 70px auto;
+      padding: 24px;
+      text-align: center;
+      background: #f5f6f8;
+    }
+    .panel {
+      background: white;
+      padding: 30px;
+      border-radius: 12px;
+      box-shadow: 0 2px 12px #0001;
+    }
+    #status {
+      margin-top: 24px;
+      overflow-wrap: anywhere;
+    }
+  </style>
+</head>
+<body>
+  <div class="panel">
+    <h2>IRA Elite Services</h2>
+    <p>Google Authentication Test</p>
+    <div id="google-button"></div>
+    <div id="status">Waiting for Google sign-in...</div>
+  </div>
+
+  <script>
+    function handleCredentialResponse(response) {
+      const payload = JSON.parse(
+        atob(response.credential.split('.')[1]
+          .replace(/-/g, '+').replace(/_/g, '/'))
+      );
+
+      document.getElementById('status').textContent =
+        'Google sign-in successful. Email: ' + payload.email +
+        '. Token received. Backend verification is still pending.';
+      
+      // Do not save or log the ID token.
+    }
+
+    window.onload = function () {
+      google.accounts.id.initialize({
+        client_id: '59194078674-33m9k7k3l095ru1u8v065n8gmovh2ao4.apps.googleusercontent.com',
+        callback: handleCredentialResponse
+      });
+
+      google.accounts.id.renderButton(
+        document.getElementById('google-button'),
+        { theme: 'outline', size: 'large', text: 'signin_with' }
+      );
+    };
+  </script>
+</body>
+</html>
