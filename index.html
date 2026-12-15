@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>IRA Elite Services | Login Test</title>
+  <title>IRA Elite Services | Authentication Test</title>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
     body {
@@ -12,7 +12,6 @@
       max-width: 520px;
       margin: 70px auto;
       padding: 24px;
-      text-align: center;
       background: #f5f6f8;
     }
     .panel {
@@ -20,38 +19,92 @@
       padding: 30px;
       border-radius: 12px;
       box-shadow: 0 2px 12px #0001;
+      text-align: center;
     }
     #status {
       margin-top: 24px;
       overflow-wrap: anywhere;
+      text-align: left;
+      white-space: pre-wrap;
     }
   </style>
 </head>
 <body>
   <div class="panel">
     <h2>IRA Elite Services</h2>
-    <p>Google Authentication Test</p>
+    <p>Authentication Prototype</p>
     <div id="google-button"></div>
     <div id="status">Waiting for Google sign-in...</div>
   </div>
 
   <script>
-    function handleCredentialResponse(response) {
-      const payload = JSON.parse(
-        atob(response.credential.split('.')[1]
-          .replace(/-/g, '+').replace(/_/g, '/'))
-      );
+    const CLIENT_ID = '59194078674-33m9k7k3l095ru1u8v065n8gmovh2ao4.apps.googleusercontent.com';
+    const API_URL = 'https://script.google.com/macros/s/AKfycby6Hc-NTCYqBqLPqIz_ArR57TWXUENkefshELs2KQnL8RoEAMQlezgz0RBSGnJ41m5S-Q/exec';
 
-      document.getElementById('status').textContent =
-        'Google sign-in successful. Email: ' + payload.email +
-        '. Token received. Backend verification is still pending.';
-      
-      // Do not save or log the ID token.
+    function showStatus(message) {
+      document.getElementById('status').textContent = message;
+    }
+
+    async function handleCredentialResponse(response) {
+      showStatus('Google sign-in successful. Verifying identity with IRA Elite backend...');
+
+      try {
+        const apiResponse = await fetch(API_URL, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'text/plain;charset=utf-8'
+          },
+          body: JSON.stringify({
+            action: 'auth.login',
+            request_id: 'login-test-001',
+            payload: {
+              id_token: response.credential
+            }
+          })
+        });
+
+        const responseText = await apiResponse.text();
+        let result;
+
+        try {
+          result = JSON.parse(responseText);
+        } catch {
+          throw new Error('Backend returned a non-JSON response. HTTP ' + apiResponse.status);
+        }
+
+        if (!result.ok) {
+          throw new Error(result.error?.message || 'Backend authentication failed.');
+        }
+
+        const user = result.data.user;
+        const session = result.data.session;
+
+        if (!user || !session?.token) {
+          throw new Error('Backend response is missing user or session details.');
+        }
+
+        // Prototype test only: do not persist or log the session token.
+        showStatus(
+          'BACKEND AUTHENTICATION SUCCESSFUL\n\n' +
+          'Email: ' + user.email + '\n' +
+          'Name: ' + user.display_name + '\n' +
+          'Role: ' + user.role + '\n' +
+          'Session expires: ' + session.expires_at + '\n\n' +
+          'The backend verified your identity and issued a session.'
+        );
+
+      } catch (error) {
+        showStatus(
+          'BACKEND CONNECTION / AUTHENTICATION FAILED\n\n' +
+          error.message +
+          '\n\nNo session was saved.'
+        );
+      }
     }
 
     window.onload = function () {
       google.accounts.id.initialize({
-        client_id: '59194078674-33m9k7k3l095ru1u8v065n8gmovh2ao4.apps.googleusercontent.com',
+        client_id: CLIENT_ID,
         callback: handleCredentialResponse
       });
 
